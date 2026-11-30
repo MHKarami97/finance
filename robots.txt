@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://finance.mhkarami97.ir/sitemap.xml

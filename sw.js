@@ -1,4 +1,4 @@
-const CACHE_NAME = "finance-v1.6.2-8fe40732";
+const CACHE_NAME = "finance-v1.6.2-7e63df09";
 const OFFLINE_PAGE = "/offline.html";
 
 const PRECACHE_URLS = [
