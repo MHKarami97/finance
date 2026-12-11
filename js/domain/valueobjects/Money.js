@@ -1,3 +1,5 @@
+import { NumberFormat } from './NumberFormat.js';
+
 /**
  * Value Object: Money
  * Immutable representation of a monetary amount in Iranian Rial (IRR).
@@ -35,7 +37,7 @@ export class Money {
   }
 
   toFormattedString() {
-    return new Intl.NumberFormat('fa-IR').format(this.#amount) + ' تومان';
+    return NumberFormat.toman(this.#amount);
   }
 
   toJSON() {

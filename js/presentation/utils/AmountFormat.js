@@ -1,42 +1,20 @@
-const GROUP_FORMATTER = new Intl.NumberFormat('en-US');
-const DISPLAY_FORMATTER = new Intl.NumberFormat('fa-IR');
-const DECIMAL_FORMATTER = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 });
-const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+import { NumberFormat } from '../../domain/valueobjects/NumberFormat.js';
+
 const DIGIT_PATTERN = /[0-9۰-۹]/;
 
 /**
- * Presentation helper: Toman amounts.
+ * Presentation helper for Toman amounts. Extends the pure domain NumberFormat
+ * with DOM-specific helpers (live input grouping while typing).
  *  - display: Persian digits with a "," every three digits (e.g. ۱۰,۰۰۰,۰۰۰ تومان)
  *  - input:   live "10,000,000" grouping while typing, caret position preserved
  *  - decimal: one fraction digit for share counts such as ۱٫۵
  */
-export class AmountFormat {
-  static parseDigits(value) {
-    const normalized = String(value ?? '')
-      .replace(/[۰-۹]/g, (d) => PERSIAN_DIGITS.indexOf(d))
-      .replace(/[^\d]/g, '');
-    return normalized ? Number(normalized) : null;
-  }
-
-  static group(value) {
-    const number = AmountFormat.parseDigits(value);
-    return number === null ? '' : GROUP_FORMATTER.format(number);
-  }
-
-  static number(value) {
-    return DISPLAY_FORMATTER.format(Math.round(value || 0)).replace(/٬/g, ',');
-  }
-
-  /** Keeps up to one decimal digit (share counts: ۰٫۵ / ۱ / ۱٫۵). */
-  static decimal(value) {
-    return DECIMAL_FORMATTER.format(value || 0).replace(/٬/g, ',');
-  }
-
-  static toman(value) {
-    return `${AmountFormat.number(value)} تومان`;
-  }
-
+export class AmountFormat extends NumberFormat {
+  /** Formats an existing value and groups every keystroke, preserving the caret. */
   static bindGroupedInput(input) {
+    if (!input) return;
+    input.value = AmountFormat.group(input.value);
+
     input.addEventListener('input', () => {
       const caret = input.selectionStart ?? input.value.length;
       let digitsBeforeCaret = 0;

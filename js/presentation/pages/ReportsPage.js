@@ -1,5 +1,7 @@
 import { TopBar } from '../components/TopBar.js';
 import { JalaliCalendar } from '../../infrastructure/calendar/JalaliCalendar.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
+import { HtmlSanitizer } from '../utils/HtmlSanitizer.js';
 
 /**
  * Page: ReportsPage
@@ -56,9 +58,9 @@ export class ReportsPage {
           return `
             <div class="report-row">
               <span class="report-row__dot" style="background:${cat?.color || '#7c7c7c'}"></span>
-              <span class="report-row__name">${cat?.name || 'سایر'}</span>
-              <span class="report-row__pct">${pct.toFixed(1)}٪</span>
-              <span class="report-row__amount">${new Intl.NumberFormat('fa-IR').format(amount)}</span>
+              <span class="report-row__name">${HtmlSanitizer.escape(cat?.name || 'سایر')}</span>
+              <span class="report-row__pct">${AmountFormat.decimal(pct)}٪</span>
+              <span class="report-row__amount">${AmountFormat.number(amount)}</span>
             </div>`;
         }).join('');
 

@@ -6,6 +6,7 @@ import { CategoryRepository } from "./infrastructure/repositories/CategoryReposi
 import { WalletRepository } from "./infrastructure/repositories/WalletRepository.js";
 import { BudgetRepository } from "./infrastructure/repositories/BudgetRepository.js";
 import { TransactionService } from "./application/TransactionService.js";
+import { CategoryService } from "./application/CategoryService.js";
 import { BudgetService } from "./application/BudgetService.js";
 import { ExportService } from "./application/ExportService.js";
 import { BottomNav } from "./presentation/components/BottomNav.js";
@@ -73,6 +74,11 @@ class App {
       this.eventBus,
     );
     this.budgetService = new BudgetService(this.budgetRepo);
+    this.categoryService = new CategoryService(
+      this.categoryRepo,
+      this.transactionRepo,
+      this.budgetRepo,
+    );
     this.exportService = new ExportService(
       this.transactionRepo,
       this.categoryRepo,
@@ -114,7 +120,7 @@ class App {
       .register("/add", () =>
         new AddTransactionPage({
           transactionService: this.transactionService,
-          categoryRepo: this.categoryRepo,
+          categoryService: this.categoryService,
           walletRepo: this.walletRepo,
           router: this.router,
         }).render(),
@@ -130,6 +136,7 @@ class App {
         new SettingsPage({
           exportService: this.exportService,
           walletRepo: this.walletRepo,
+          categoryService: this.categoryService,
           router: this.router,
         }).render(),
       )

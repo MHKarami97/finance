@@ -3,6 +3,7 @@ import { InstallmentFormModal } from '../components/InstallmentFormModal.js';
 import { InstallmentScheduleModal } from '../components/InstallmentScheduleModal.js';
 import { JalaliCalendar } from '../../infrastructure/calendar/JalaliCalendar.js';
 import { InstallmentService } from '../../application/InstallmentService.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
 
 /**
  * Page: InstallmentsPage ("اقساط")
@@ -41,7 +42,7 @@ export class InstallmentsPage {
   }
 
   fmt(n) {
-    return new Intl.NumberFormat('fa-IR').format(Math.round(n || 0));
+    return AmountFormat.number(n);
   }
 
   renderList() {

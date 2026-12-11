@@ -1,4 +1,5 @@
 import { ASSET_OPTIONS } from '../../application/AssetService.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
 
 export class AssetFormModal {
   static open({ initial = null, onSubmit }) {
@@ -32,6 +33,9 @@ export class AssetFormModal {
 
     const renderDynamicFields = (cat) => {
       const opt = ASSET_OPTIONS[cat];
+      const moneyInput = (id, value) => `
+        <input type="text" inputmode="numeric" autocomplete="off" class="input input--money"
+          id="${id}" value="${AmountFormat.group(value)}" placeholder="۰" />`;
       let html = '';
       const list = opt.karats || opt.types;
       if (list) {
@@ -47,13 +51,13 @@ export class AssetFormModal {
           <label class="form__label">متراژ (متر مربع)</label>
           <input type="number" min="1" class="input" id="asset-area" value="${initial?.area ?? 100}" />
           <label class="form__label">قیمت هر متر (تومان)</label>
-          <input type="number" min="0" class="input" id="asset-price-sqm" value="${initial?.pricePerSqm ?? 25000000}" />
+          ${moneyInput('asset-price-sqm', initial?.pricePerSqm ?? 25000000)}
           <p class="form-hint">قیمت مسکن به‌صورت خودکار از API قابل محاسبه نیست؛ این مقدار را خودتان بروزرسانی کنید.</p>
         `;
       } else if (cat === 'car') {
         html += `
           <label class="form__label">ارزش فعلی خودرو (تومان)</label>
-          <input type="number" min="0" class="input" id="asset-manual-price" value="${initial?.manualPrice ?? ''}" />
+          ${moneyInput('asset-manual-price', initial?.manualPrice ?? '')}
           <p class="form-hint">قیمت خودرو به‌صورت خودکار از API قابل محاسبه نیست؛ این مقدار را خودتان بروزرسانی کنید.</p>
         `;
       } else if (cat === 'stock') {
@@ -63,7 +67,7 @@ export class AssetFormModal {
           <label class="form__label">تعداد سهم</label>
           <input type="number" min="1" class="input" id="asset-quantity" value="${initial?.quantity ?? 1}" />
           <label class="form__label">قیمت هر سهم (تومان)</label>
-          <input type="number" min="0" class="input" id="asset-manual-price" value="${initial?.manualPrice ?? ''}" />
+          ${moneyInput('asset-manual-price', initial?.manualPrice ?? '')}
           <p class="form-hint">قیمت سهام بورس از API رایگان در دسترس نبود؛ این مقدار را خودتان بروزرسانی کنید.</p>
         `;
       } else if (cat === 'metal') {
@@ -71,7 +75,7 @@ export class AssetFormModal {
           <label class="form__label">مقدار / تعداد</label>
           <input type="number" min="0" step="0.001" class="input" id="asset-quantity" value="${initial?.quantity ?? 1}" />
           <label class="form__label">قیمت دستی (اگر در سیستم نبود)</label>
-          <input type="number" min="0" class="input" id="asset-manual-price" value="${initial?.manualPrice ?? ''}" />
+          ${moneyInput('asset-manual-price', initial?.manualPrice ?? '')}
           <p class="form-hint">اگر این آیتم در سرویس قیمت پیدا نشود، از مقدار دستی بالا استفاده می‌شود.</p>
         `;
       } else {
@@ -81,6 +85,9 @@ export class AssetFormModal {
         `;
       }
       dynamicFields.innerHTML = html;
+      dynamicFields.querySelectorAll('.input--money').forEach((input) => {
+        AmountFormat.bindGroupedInput(input);
+      });
     };
 
     renderDynamicFields(category);
@@ -97,18 +104,21 @@ export class AssetFormModal {
       const list = opt.karats || opt.types || [];
       const symbolDef = symbolKey ? list.find((t) => t.value === symbolKey) : null;
 
+      const readMoney = (selector) => {
+        const el = overlay.querySelector(selector);
+        return el && el.value.trim() ? AmountFormat.parseDigits(el.value) : null;
+      };
+
       const dto = {
         category: cat,
         symbolKey,
         note: overlay.querySelector('#asset-note').value,
         title: overlay.querySelector('#asset-title')?.value || symbolDef?.label || opt.label,
         quantity: Number(overlay.querySelector('#asset-quantity')?.value ?? 1) || 1,
-        manualPrice: overlay.querySelector('#asset-manual-price')?.value
-          ? Number(overlay.querySelector('#asset-manual-price').value) : null,
+        manualPrice: readMoney('#asset-manual-price'),
         area: overlay.querySelector('#asset-area')?.value
           ? Number(overlay.querySelector('#asset-area').value) : null,
-        pricePerSqm: overlay.querySelector('#asset-price-sqm')?.value
-          ? Number(overlay.querySelector('#asset-price-sqm').value) : null,
+        pricePerSqm: readMoney('#asset-price-sqm'),
       };
       if (cat === 'car' || cat === 'real_estate') dto.quantity = 1;
 

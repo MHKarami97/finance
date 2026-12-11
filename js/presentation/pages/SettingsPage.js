@@ -3,18 +3,20 @@ import { StorageGateway } from '../../infrastructure/StorageGateway.js';
 import { ThemeManager } from '../../infrastructure/ThemeManager.js';
 import { BackupService } from '../../application/BackupService.js';
 import { CloudBackupCard } from '../components/CloudBackupCard.js';
+import { CategoryManager } from '../components/CategoryManager.js';
 
 /**
  * Page: SettingsPage
- * Data management (export/import/reset), wallet management entry point,
+ * Data management (export/import/reset), wallet & category management,
  * dark/light theme toggle, and app metadata. All data lives in localStorage —
  * this page is the user's control panel for their own data sovereignty.
  */
 export class SettingsPage {
-  constructor({ exportService, walletRepo, router, backupService = new BackupService() }) {
+  constructor({ exportService, walletRepo, categoryService, router, backupService = new BackupService() }) {
     this.exportService = exportService;
     this.backupService = backupService;
     this.walletRepo = walletRepo;
+    this.categoryService = categoryService;
     this.router = router;
   }
 
@@ -46,6 +48,14 @@ export class SettingsPage {
         <h3 class="settings-group__title">کیف‌های پول</h3>
         <div id="wallet-list"></div>
         <button class="settings-row" id="add-wallet"><i class="fa-solid fa-plus"></i><span>افزودن کیف پول</span></button>
+      </section>
+      <section class="settings-group">
+        <h3 class="settings-group__title">دسته‌بندی‌ها</h3>
+        <div class="chip-group" id="category-type-chips">
+          <button type="button" class="chip chip--active" data-type="expense"><i class="fa-solid fa-arrow-up"></i> هزینه</button>
+          <button type="button" class="chip" data-type="income"><i class="fa-solid fa-arrow-down"></i> درآمد</button>
+        </div>
+        <div id="category-list-slot"></div>
       </section>
       <section class="settings-group">
         <h3 class="settings-group__title">درباره</h3>
@@ -87,6 +97,21 @@ export class SettingsPage {
         this.walletRepo.add({ id: crypto.randomUUID(), name, initialBalance: 0, icon: 'wallet', color: '#539df5' });
         renderWallets();
       }
+    });
+
+    const categoryManager = new CategoryManager({
+      container: content.querySelector('#category-list-slot'),
+      categoryService: this.categoryService,
+      type: 'expense',
+    });
+    categoryManager.render();
+
+    content.querySelectorAll('#category-type-chips .chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        content.querySelectorAll('#category-type-chips .chip').forEach((c) => c.classList.remove('chip--active'));
+        chip.classList.add('chip--active');
+        categoryManager.setType(chip.dataset.type);
+      });
     });
 
     content.querySelector('#export-json').addEventListener('click', () => this.exportService.exportToJson());

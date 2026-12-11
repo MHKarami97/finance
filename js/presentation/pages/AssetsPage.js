@@ -1,6 +1,7 @@
 import { TopBar } from '../components/TopBar.js';
 import { AssetFormModal } from '../components/AssetFormModal.js';
 import { ASSET_OPTIONS } from '../../application/AssetService.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
 
 export class AssetsPage {
   constructor({ assetService }) {
@@ -41,7 +42,7 @@ export class AssetsPage {
 
     if (valuations.length === 0) {
       listEl.innerHTML = '<p class="empty-state">هنوز دارایی‌ای ثبت نشده. با زدن + یک مورد اضافه کنید.</p>';
-      totalAmountEl.textContent = new Intl.NumberFormat('fa-IR').format(0) + ' تومان';
+      totalAmountEl.textContent = AmountFormat.toman(0);
       return;
     }
 
@@ -51,7 +52,7 @@ export class AssetsPage {
       const opt = ASSET_OPTIONS[asset.category];
       const valueLabel = unavailable
         ? 'قیمت در دسترس نیست — دستی وارد کنید'
-        : new Intl.NumberFormat('fa-IR').format(tomanValue) + ' تومان';
+        : AmountFormat.toman(tomanValue);
       return `
         <div class="asset-item" data-id="${asset.id}">
           <div class="asset-item__body">
@@ -69,7 +70,7 @@ export class AssetsPage {
       `;
     }).join('');
 
-    totalAmountEl.textContent = new Intl.NumberFormat('fa-IR').format(total) + ' تومان';
+    totalAmountEl.textContent = AmountFormat.toman(total);
 
     listEl.querySelectorAll('.asset-item').forEach((row) => {
       const id = row.dataset.id;

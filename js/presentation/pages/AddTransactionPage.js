@@ -1,15 +1,22 @@
 import { TopBar } from '../components/TopBar.js';
 import { ShamsiDatePicker } from '../components/ShamsiDatePicker.js';
+import { DebtModal } from '../components/DebtModal.js';
+import { CategoryManager } from '../components/CategoryManager.js';
+import { CategoryFormModal } from '../components/CategoryFormModal.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
+import { HtmlSanitizer } from '../utils/HtmlSanitizer.js';
 
 /**
  * Page: AddTransactionPage
  * Form to record a new income or expense transaction, including category
  * selection, wallet selection, amount, note, and a Jalali date picker.
+ * Categories can be added, edited and deleted right from this screen (both
+ * through the "مدیریت" modal and the "+ دسته جدید" tile).
  */
 export class AddTransactionPage {
-  constructor({ transactionService, categoryRepo, walletRepo, router }) {
+  constructor({ transactionService, categoryService, walletRepo, router }) {
     this.transactionService = transactionService;
-    this.categoryRepo = categoryRepo;
+    this.categoryService = categoryService;
     this.walletRepo = walletRepo;
     this.router = router;
     this.type = 'expense';
@@ -30,9 +37,14 @@ export class AddTransactionPage {
       </div>
       <form id="txn-form" class="form">
         <label class="form__label">مقدار (تومان)</label>
-        <input type="number" inputmode="numeric" min="1" required class="input input--amount" id="amount-input" placeholder="۰" />
+        <input type="text" inputmode="numeric" autocomplete="off" required class="input input--amount" id="amount-input" placeholder="۰" />
 
-        <label class="form__label">دسته‌بندی</label>
+        <div class="form__label-row">
+          <label class="form__label">دسته‌بندی</label>
+          <button type="button" class="link form__label-action" id="manage-categories">
+            <i class="fa-solid fa-pen-to-square"></i> مدیریت دسته‌ها
+          </button>
+        </div>
         <div class="category-grid" id="category-grid"></div>
 
         <label class="form__label">کیف پول</label>
@@ -49,26 +61,52 @@ export class AddTransactionPage {
     `;
     page.appendChild(content);
 
+    const amountInput = content.querySelector('#amount-input');
+    AmountFormat.bindGroupedInput(amountInput);
+
     let selectedCategoryId = null;
 
     const renderCategories = () => {
       const grid = content.querySelector('#category-grid');
+      const cats = this.categoryService.list(this.type);
       grid.innerHTML = '';
-      const cats = this.categoryRepo.getByType(this.type);
-      cats.forEach((cat, idx) => {
+
+      if (cats.length === 0) {
+        grid.innerHTML = '<p class="empty-state">دسته‌بندی‌ای برای این نوع وجود ندارد. یکی بسازید.</p>';
+        selectedCategoryId = null;
+      } else if (!cats.some((cat) => cat.id === selectedCategoryId)) {
+        selectedCategoryId = cats[0].id;
+      }
+
+      cats.forEach((cat) => {
         const el = document.createElement('button');
         el.type = 'button';
-        el.className = `category-pill${idx === 0 ? ' category-pill--active' : ''}`;
+        el.className = `category-pill${cat.id === selectedCategoryId ? ' category-pill--active' : ''}`;
         el.style.setProperty('--cat-color', cat.color);
-        el.innerHTML = `<i class="fa-solid fa-${cat.icon}"></i><span>${cat.name}</span>`;
+        el.innerHTML = `<i class="fa-solid fa-${HtmlSanitizer.escape(cat.icon || 'tag')}"></i><span>${HtmlSanitizer.escape(cat.name)}</span>`;
         el.addEventListener('click', () => {
           grid.querySelectorAll('.category-pill').forEach((p) => p.classList.remove('category-pill--active'));
           el.classList.add('category-pill--active');
           selectedCategoryId = cat.id;
         });
         grid.appendChild(el);
-        if (idx === 0) selectedCategoryId = cat.id;
       });
+
+      const addTile = document.createElement('button');
+      addTile.type = 'button';
+      addTile.className = 'category-pill category-pill--add';
+      addTile.innerHTML = '<i class="fa-solid fa-plus"></i><span>دسته جدید</span>';
+      addTile.addEventListener('click', () => {
+        CategoryFormModal.open({
+          type: this.type,
+          onSubmit: (dto) => {
+            const created = this.categoryService.create(dto);
+            selectedCategoryId = created.id;
+            renderCategories();
+          },
+        });
+      });
+      grid.appendChild(addTile);
     };
 
     const walletSelect = content.querySelector('#wallet-select');
@@ -88,13 +126,32 @@ export class AddTransactionPage {
         content.querySelectorAll('.type-toggle__btn').forEach((b) => b.classList.remove('type-toggle__btn--active'));
         btn.classList.add('type-toggle__btn--active');
         this.type = btn.dataset.type;
+        selectedCategoryId = null;
         renderCategories();
+      });
+    });
+
+    content.querySelector('#manage-categories').addEventListener('click', () => {
+      const typeLabel = this.type === 'income' ? 'درآمد' : 'هزینه';
+      DebtModal.open({
+        title: `مدیریت دسته‌بندی‌های ${typeLabel}`,
+        bodyHtml: '<div id="category-manager-body"></div>',
+        showFooter: false,
+        onMount: (bodyEl) => {
+          const manager = new CategoryManager({
+            container: bodyEl.querySelector('#category-manager-body'),
+            categoryService: this.categoryService,
+            type: this.type,
+            onChange: () => renderCategories(),
+          });
+          manager.render();
+        },
       });
     });
 
     content.querySelector('#txn-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const amount = Number(content.querySelector('#amount-input').value);
+      const amount = AmountFormat.parseDigits(amountInput.value);
       if (!amount || amount <= 0) {
         alert('مقدار وارد شده صحیح نیست');
         return;

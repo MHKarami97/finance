@@ -1,5 +1,6 @@
 import { TopBar } from '../components/TopBar.js';
 import { MarketPriceService } from '../../application/MarketPriceService.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
 
 export class MarketPricesPage {
   #isRial = false;
@@ -43,7 +44,7 @@ export class MarketPricesPage {
     const formatValue = (rial) => {
       if (rial == null) return 'نامشخص';
       const value = this.#isRial ? rial : MarketPriceService.rialToToman(rial);
-      return new Intl.NumberFormat('fa-IR').format(value) + (this.#isRial ? ' ریال' : ' تومان');
+      return AmountFormat.number(value) + (this.#isRial ? ' ریال' : ' تومان');
     };
 
     const renderHighlighted = async () => {

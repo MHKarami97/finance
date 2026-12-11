@@ -2,27 +2,7 @@ import { DebtModal } from './DebtModal.js';
 import { ShamsiDatePicker } from './ShamsiDatePicker.js';
 import { JalaliCalendar } from '../../infrastructure/calendar/JalaliCalendar.js';
 import { INSTALLMENT_KINDS, INSTALLMENT_FIELD_MAP } from '../../domain/entities/Installment.js';
-
-const GROUP_FORMATTER = new Intl.NumberFormat('en-US');
-
-/**
- * Strips everything but digits (handles Persian digits too) and returns a
- * plain integer, or null if empty. Accepts numbers, strings, null/undefined
- * — callers may pass either a raw entity field (number) or live input.value
- * (string), so this always normalizes to a string first.
- */
-function parseDigits(value) {
-  const normalized = String(value ?? '')
-    .replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-    .replace(/[^\d]/g, '');
-  return normalized ? Number(normalized) : null;
-}
-
-/** Formats a raw digit value (number or string) into a "1,500,000"-style grouped display value. */
-function formatGrouped(rawValue) {
-  const num = parseDigits(rawValue);
-  return num === null ? '' : GROUP_FORMATTER.format(num);
-}
+import { AmountFormat } from '../utils/AmountFormat.js';
 
 /**
  * Component: InstallmentFormModal
@@ -83,12 +63,12 @@ export class InstallmentFormModal {
 
         <label class="form__label">مبلغ کل (تومان)</label>
         <input type="text" inputmode="numeric" required class="input input--amount"
-          id="installment-amount" value="${formatGrouped(initial?.amount)}" placeholder="۰" />
+          id="installment-amount" value="${AmountFormat.group(initial?.amount)}" placeholder="۰" />
 
         <div class="form__field" data-field="perInstallmentAmount">
           <label class="form__label">مبلغ هر قسط (تومان)</label>
           <input type="text" inputmode="numeric" class="input input--amount"
-            id="installment-per-amount" value="${formatGrouped(initial?.perInstallmentAmount)}" placeholder="۰" />
+            id="installment-per-amount" value="${AmountFormat.group(initial?.perInstallmentAmount)}" placeholder="۰" />
         </div>
 
         <div class="form__field" data-field="installmentCount">
@@ -142,10 +122,7 @@ export class InstallmentFormModal {
     /** Live thousand-grouping while typing for every money input in the form. */
     const setupAmountFormatting = (bodyEl) => {
       ['#installment-amount', '#installment-per-amount'].forEach((selector) => {
-        const input = bodyEl.querySelector(selector);
-        input.addEventListener('input', () => {
-          input.value = formatGrouped(input.value);
-        });
+        AmountFormat.bindGroupedInput(bodyEl.querySelector(selector));
       });
     };
 
@@ -175,7 +152,7 @@ export class InstallmentFormModal {
 
       onSubmit: (bodyEl, api) => {
         const title = bodyEl.querySelector('#installment-title').value.trim();
-        const amount = parseDigits(bodyEl.querySelector('#installment-amount').value);
+        const amount = AmountFormat.parseDigits(bodyEl.querySelector('#installment-amount').value);
         const selectedKind = bodyEl.querySelector('#installment-kind').value;
 
         if (!title) {
@@ -190,7 +167,7 @@ export class InstallmentFormModal {
         let perInstallmentAmount = null;
         let installmentCount = null;
         if (selectedKind === 'installment') {
-          perInstallmentAmount = parseDigits(bodyEl.querySelector('#installment-per-amount').value);
+          perInstallmentAmount = AmountFormat.parseDigits(bodyEl.querySelector('#installment-per-amount').value);
           installmentCount = Number(bodyEl.querySelector('#installment-count').value) || null;
           if (!perInstallmentAmount || perInstallmentAmount <= 0) {
             alert('مبلغ هر قسط را وارد کنید');

@@ -1,8 +1,9 @@
 import { DebtModal } from './DebtModal.js';
 import { JalaliCalendar } from '../../infrastructure/calendar/JalaliCalendar.js';
 import { InstallmentService } from '../../application/InstallmentService.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
 
-const fmt = (n) => new Intl.NumberFormat('fa-IR').format(Math.round(n || 0));
+const fmt = (n) => AmountFormat.number(n);
 
 /** Human-readable status for a single schedule row: paid / overdue / days-remaining. */
 function statusLabel(row) {

@@ -1,5 +1,6 @@
 import { TopBar } from '../components/TopBar.js';
 import { DebtModal } from '../components/DebtModal.js';
+import { AmountFormat } from '../utils/AmountFormat.js';
 
 /**
  * Page: DebtsPage ("دنگ")
@@ -55,7 +56,7 @@ export class DebtsPage {
   }
 
   #fmt(n) {
-    return new Intl.NumberFormat('fa-IR').format(Math.round(n || 0)) + ' تومان';
+    return AmountFormat.toman(n);
   }
 
   // ---------------- Groups list ----------------
@@ -261,7 +262,7 @@ export class DebtsPage {
         <input type="text" class="input" id="debt-exp-title" value="${existing?.title || ''}" placeholder="مثلاً شام، اسکان..." />
 
         <label class="form__label">مبلغ (تومان)</label>
-        <input type="number" inputmode="numeric" min="1" class="input input--amount" id="debt-exp-amount" value="${existing?.amount || ''}" placeholder="۰" />
+        <input type="text" inputmode="numeric" autocomplete="off" class="input input--amount" id="debt-exp-amount" value="${AmountFormat.group(existing?.amount)}" placeholder="۰" />
 
         <label class="form__label">پرداخت‌کننده</label>
         <select class="input" id="debt-exp-payer">
@@ -279,9 +280,12 @@ export class DebtsPage {
         </div>
       `,
       submitLabel: existing ? 'ذخیره' : 'ثبت',
+      onMount: (body) => {
+        AmountFormat.bindGroupedInput(body.querySelector('#debt-exp-amount'));
+      },
       onSubmit: (body) => {
         const title = body.querySelector('#debt-exp-title').value.trim();
-        const amount = Number(body.querySelector('#debt-exp-amount').value);
+        const amount = AmountFormat.parseDigits(body.querySelector('#debt-exp-amount').value);
         const payerId = body.querySelector('#debt-exp-payer').value;
         const participantIds = [...body.querySelectorAll('.debt-participant-list input:checked')].map((i) => i.value);
 
